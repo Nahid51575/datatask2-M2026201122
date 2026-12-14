@@ -146,13 +146,48 @@ def clean_orders(log_rows: list) -> pd.DataFrame:
     })
 
     return df
+def merge_datasets(orders: pd.DataFrame, customers: pd.DataFrame, log_rows: list) -> pd.DataFrame:
+    merged = orders.merge(
+        customers,
+        on="customer_id",
+        how="left",
+        validate="many_to_one",
+        indicator=True,
+    )
 
-if __name__ == "__main__":
-    logs = []
-    cust_df = clean_customers(logs)
-    ord_df = clean_orders(logs)
-    log_df = pd.DataFrame(logs)
+    merge_counts = merged["_merge"].value_counts().to_dict()
+    orphan_count = int(merge_counts.get("left_only", 0))
+    before = len(merged)
+
+    if config.DROP_ORPHAN_ORDERS:
+        merged = merged[merged["_merge"] == "both"].copy()
+        reason = "Dəqiqlik (referential integrity): müştərisi tapılmayan yetim sifarişlər analitikadan çıxarıldı"
+    else:
+        merged["city"] = merged["city"].fillna("Unknown")
+        reason = "Yetim sifarişlər city='Unknown' olaraq saxlandı"
+
+    log_rows.append({
+        "addım": "merge_drop_orphan_orders" if config.DROP_ORPHAN_ORDERS else "merge_keep_orphan_orders",
+        "əvvəl_sətir": before,
+        "sonra_sətir": len(merged),
+        "təsir_edən_sətir": orphan_count,
+        "səbəb": reason,
+    })
+
+    return merged.drop(columns=["_merge"]), merge_counts
+
+
+def run_cleaning_pipeline():
+    log_rows = []
+    customers = clean_customers(log_rows)
+    orders = clean_orders(log_rows)
+    merged, merge_counts = merge_datasets(orders, customers, log_rows)
+
+    log_df = pd.DataFrame(log_rows)
     log_df.to_csv("cleaning_log.csv", index=False, encoding="utf-8")
-    print("Təmiz customers shape:", cust_df.shape)
-    print("Təmiz orders shape:", ord_df.shape)
+    return merged, log_df, merge_counts
+if __name__ == "__main__":
+    merged_df, log_df, merge_counts = run_cleaning_pipeline()
+    print("Merge indicator nəticəsi:", merge_counts)
+    print("Son birləşmiş shape:", merged_df.shape)
     print(log_df.to_markdown(index=False))

@@ -9,3 +9,4 @@ orders_drop_negative_amount,60941,60623,318,Düzgünlük: mənfi məbləğli qey
 orders_drop_future_dates,60623,60489,134,Vaxtında olma: 2026-12-31 tarixindən sonrakı (2027) xətalı tarixlər silindi
 orders_normalize_status,60489,60489,15154,Ardıcıllıq: 'Completed' dəyərləri 'completed' formatına salındı
 orders_handle_outliers,60489,60489,107,Dəqiqlik: amount > 1000.0 qeydləri is_outlier=True ilə işarələnib saxlandı
+merge_drop_orphan_orders,60489,59608,881,Dəqiqlik (referential integrity): müştərisi tapılmayan yetim sifarişlər analitikadan çıxarıldı
