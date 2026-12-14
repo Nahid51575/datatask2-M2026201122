@@ -1,0 +1,5 @@
+# Süni İntellekt İstifadəsi — M2026201122
+
+- AI-nin istifadə olunduğu sahələr: Süni intellekt layihənin hazırlanması zamanı köməkçi vasitə kimi istifadə olunub. Əsasən modular ETL strukturunun (`config.py`, `etl/` paketi) planlaşdırılması, Polars Lazy API metodlarının (`scan_csv`, `scan_ndjson`, `explain`) sintaksisinin öyrənilməsi və `pyarrow` xətasının həlli ilə bağlı tövsiyələr almaq üçün istifadə edilib.
+
+- Tələbənin gördüyü işlər və yoxlama: AI tərəfindən verilən təkliflər nəzərdən keçirilib, kodun məntiqi öyrənilib və layihəyə uyğunlaşdırılıb. Kodlar fərdi `2026201122` datası üzərində lokal olaraq icra edilib. Həmçinin pandas və Polars nəticələri müqayisə olunaraq hesablamaların eyni olduğu (`max diff = 0.0000`) yoxlanılıb. Yekun kodun icrası, nəticələrin yoxlanılması və tapşırığın tamamlanması tələbə tərəfindən həyata keçirilib.
