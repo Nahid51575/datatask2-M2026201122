@@ -1,0 +1,11 @@
+addım,əvvəl_sətir,sonra_sətir,təsir_edən_sətir,səbəb
+customers_drop_duplicates,2145,2122,23,Unikallıq: eyni customer_id dublikatları silindi
+customers_standardize_city,2122,2122,1283,Ardıcıllıq: şəhər adları vahid formata salındı
+customers_standardize_phone,2122,2122,2122,Ardıcıllıq: telefonlar +994XXXXXXXXX formatına çevrildi
+customers_keep_null_email,2122,2122,92,"Tamlıq: email analitika üçün kritik deyil, sətirlər saxlandı"
+orders_drop_duplicates,61475,61122,353,Unikallıq: eyni order_id təkrarları silindi
+orders_drop_na_amount,61122,60941,181,Tamlıq: məbləği N/A olan sifarişlər silindi
+orders_drop_negative_amount,60941,60623,318,Düzgünlük: mənfi məbləğli qeydlər etibarsızdır
+orders_drop_future_dates,60623,60489,134,Vaxtında olma: 2026-12-31 tarixindən sonrakı (2027) xətalı tarixlər silindi
+orders_normalize_status,60489,60489,15154,Ardıcıllıq: 'Completed' dəyərləri 'completed' formatına salındı
+orders_handle_outliers,60489,60489,107,Dəqiqlik: amount > 1000.0 qeydləri is_outlier=True ilə işarələnib saxlandı

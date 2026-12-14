@@ -66,10 +66,93 @@ def clean_customers(log_rows: list) -> pd.DataFrame:
     })
 
     return df
+def clean_orders(log_rows: list) -> pd.DataFrame:
+    df = pd.read_csv(config.ORDERS_FILE, keep_default_na=True)
 
+    # 1. Unikallıq: dublikat order_id-ləri sil
+    before = len(df)
+    df = df.drop_duplicates(subset=["order_id"], keep="first").copy()
+    log_rows.append({
+        "addım": "orders_drop_duplicates",
+        "əvvəl_sətir": before,
+        "sonra_sətir": len(df),
+        "təsir_edən_sətir": before - len(df),
+        "səbəb": "Unikallıq: eyni order_id təkrarları silindi",
+    })
+
+    # 2. Tamlıq: N/A məbləğləri sil
+    df["amount"] = pd.to_numeric(df["amount"], errors="coerce")
+    before = len(df)
+    df = df.dropna(subset=["amount"]).copy()
+    log_rows.append({
+        "addım": "orders_drop_na_amount",
+        "əvvəl_sətir": before,
+        "sonra_sətir": len(df),
+        "təsir_edən_sətir": before - len(df),
+        "səbəb": "Tamlıq: məbləği N/A olan sifarişlər silindi",
+    })
+
+    # 3. Düzgünlük: mənfi və sıfır məbləğləri sil
+    before = len(df)
+    df = df[df["amount"] > 0].copy()
+    log_rows.append({
+        "addım": "orders_drop_negative_amount",
+        "əvvəl_sətir": before,
+        "sonra_sətir": len(df),
+        "təsir_edən_sətir": before - len(df),
+        "səbəb": "Düzgünlük: mənfi məbləğli qeydlər etibarsızdır",
+    })
+
+    # 4. Vaxtında olma: gələcək tarixləri (> 2026-12-31) sil
+    df["order_date"] = pd.to_datetime(df["order_date"], format="%d.%m.%Y", errors="coerce")
+    before = len(df)
+    cutoff = pd.Timestamp(config.MAX_VALID_DATE)
+    df = df[df["order_date"].notna() & (df["order_date"] <= cutoff)].copy()
+    log_rows.append({
+        "addım": "orders_drop_future_dates",
+        "əvvəl_sətir": before,
+        "sonra_sətir": len(df),
+        "təsir_edən_sətir": before - len(df),
+        "səbəb": f"Vaxtında olma: {config.MAX_VALID_DATE} tarixindən sonrakı (2027) xətalı tarixlər silindi",
+    })
+
+    # 5. Ardıcıllıq: status normallaşdırma
+    norm_status = df["status"].astype(str).str.strip().str.lower()
+    changed_status = int((df["status"] != norm_status).sum())
+    df["status"] = norm_status
+    log_rows.append({
+        "addım": "orders_normalize_status",
+        "əvvəl_sətir": len(df),
+        "sonra_sətir": len(df),
+        "təsir_edən_sətir": changed_status,
+        "səbəb": "Ardıcıllıq: 'Completed' dəyərləri 'completed' formatına salındı",
+    })
+
+    # 6. Dəqiqlik: outlier-lər (amount > 1000)
+    df["is_outlier"] = df["amount"] > config.OUTLIER_THRESHOLD
+    outlier_count = int(df["is_outlier"].sum())
+    before = len(df)
+    if config.DROP_OUTLIERS:
+        df = df[~df["is_outlier"]].copy()
+        reason = f"Dəqiqlik: amount > {config.OUTLIER_THRESHOLD} anomaliyaları silindi"
+    else:
+        reason = f"Dəqiqlik: amount > {config.OUTLIER_THRESHOLD} qeydləri is_outlier=True ilə işarələnib saxlandı"
+    log_rows.append({
+        "addım": "orders_handle_outliers",
+        "əvvəl_sətir": before,
+        "sonra_sətir": len(df),
+        "təsir_edən_sətir": outlier_count,
+        "səbəb": reason,
+    })
+
+    return df
 
 if __name__ == "__main__":
     logs = []
-    clean_df = clean_customers(logs)
-    print("Təmiz customers shape:", clean_df.shape)
-    print(pd.DataFrame(logs).to_markdown(index=False))
+    cust_df = clean_customers(logs)
+    ord_df = clean_orders(logs)
+    log_df = pd.DataFrame(logs)
+    log_df.to_csv("cleaning_log.csv", index=False, encoding="utf-8")
+    print("Təmiz customers shape:", cust_df.shape)
+    print("Təmiz orders shape:", ord_df.shape)
+    print(log_df.to_markdown(index=False))
